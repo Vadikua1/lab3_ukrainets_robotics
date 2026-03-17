@@ -13,11 +13,11 @@ class CirclePath(Node):
     def __init__(self):
         super().__init__('circle_path')
 
-        self.declare_parameter("linear_speed", 0.3)
-        self.declare_parameter("angular_speed", 0.3)
-        self.declare_parameter("wheel_radius", 0.15)
-        self.declare_parameter("wheel_separation", 0.7)
-        self.declare_parameter("rate_hz", 20.0)
+        self.declare_parameter("linear_speed", 0.6)
+        self.declare_parameter("angular_speed", 0.6)
+        self.declare_parameter("wheel_radius", 0.30)
+        self.declare_parameter("wheel_separation", 1.4)
+        self.declare_parameter("rate_hz", 10.0)
 
         self.pub = self.create_publisher(TwistStamped, "/cmd_vel", 10)
 
@@ -29,19 +29,22 @@ class CirclePath(Node):
         wheel_s = float(self.get_parameter("wheel_separation").value)
         wl, wr_val = twist_to_wheel_speeds(v, w, wheel_r, wheel_s)
 
-        duration = 2.0 * math.pi / max(abs(w), 1e-6)
+        duration = (2.0 * math.pi / max(abs(w), 1e-6)) * 2.05
         self.get_logger().info(f"Circle: v={v:.2f}, w={w:.2f}, t={duration:.2f}s | wheel ω: L={wl:.2f}, R={wr_val:.2f}")
 
         msg = TwistStamped()
         msg.header.frame_id = 'base_link'
         msg.twist.linear.x = v
         msg.twist.angular.z = w
-
+        start_time = self.get_clock().now()
+        duration_ns = duration * 1e9
         t_end = time.time() + duration
-        while time.time() < t_end:
+        while (self.get_clock().now() - start_time).nanoseconds < duration_ns:
             msg.header.stamp = self.get_clock().now().to_msg()
             self.pub.publish(msg)
-            rclpy.spin_once(self, timeout_sec=0.0)
+            
+            
+            rclpy.spin_once(self, timeout_sec=0.01) 
             time.sleep(dt)
 
         self.pub.publish(TwistStamped())
